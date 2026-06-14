@@ -46,6 +46,35 @@ static esp_err_t indexHandler(httpd_req_t* req)
   return httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
 }
 
+// Plain text diagnostics, readable from a browser at /status. Useful on the
+// ESP32-CAM where there is no easy serial access during flight.
+static esp_err_t statusHandler(httpd_req_t* req)
+{
+  sensor_t* sensor = esp_camera_sensor_get();
+  camera_fb_t* fb = esp_camera_fb_get();
+  const bool frame_ok = fb != NULL;
+  const unsigned frame_len = fb ? fb->len : 0;
+  const int frame_w = fb ? fb->width : 0;
+  const int frame_h = fb ? fb->height : 0;
+  if(fb) esp_camera_fb_return(fb);
+
+  char body[256];
+  int n = snprintf(body, sizeof(body),
+    "psram=%d\n"
+    "free_heap=%u\n"
+    "sensor=%d\n"
+    "sensor_pid=0x%02x\n"
+    "frame_ok=%d\n"
+    "frame_len=%u\n"
+    "frame=%dx%d\n",
+    (int)psramFound(), (unsigned)ESP.getFreeHeap(),
+    sensor ? 1 : 0, sensor ? sensor->id.PID : 0,
+    (int)frame_ok, frame_len, frame_w, frame_h);
+
+  httpd_resp_set_type(req, "text/plain");
+  return httpd_resp_send(req, body, n);
+}
+
 static esp_err_t streamHandler(httpd_req_t* req)
 {
   esp_err_t res = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
@@ -121,9 +150,11 @@ bool CameraServer::initCamera()
   config.pin_sccb_scl = CAM_PIN_SIOC;
   config.pin_pwdn = CAM_PIN_PWDN;
   config.pin_reset = CAM_PIN_RESET;
-  config.xclk_freq_hz = 20000000;
+  // 16MHz xclk is gentler on the power supply than 20MHz, which matters when
+  // the board is also running WiFi (brownouts are the most common failure)
+  config.xclk_freq_hz = 16000000;
   config.pixel_format = PIXFORMAT_JPEG;
-  config.frame_size = FRAMESIZE_VGA;
+  config.frame_size = FRAMESIZE_QVGA;
   config.jpeg_quality = 12;
   config.fb_count = 2;
   config.grab_mode = CAMERA_GRAB_LATEST;
@@ -131,10 +162,10 @@ bool CameraServer::initCamera()
 
   if(!psramFound())
   {
-    // without PSRAM keep buffers small to fit in DRAM
-    config.frame_size = FRAMESIZE_QVGA;
+    // without PSRAM keep a single DRAM buffer and capture on demand
     config.fb_count = 1;
     config.fb_location = CAMERA_FB_IN_DRAM;
+    config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
   }
 
   return esp_camera_init(&config) == ESP_OK;
@@ -146,14 +177,17 @@ bool CameraServer::startServer()
   config.server_port = 80;
   config.ctrl_port = 32768;
   config.max_uri_handlers = 4;
+  config.stack_size = 8192; // the default 4096 is tight for the stream handler
   config.core_id = 0; // keep the http task off the flight controller core (1)
 
   if(httpd_start(&s_httpd, &config) != ESP_OK) return false;
 
   httpd_uri_t index_uri = { .uri = "/", .method = HTTP_GET, .handler = indexHandler, .user_ctx = NULL };
   httpd_uri_t stream_uri = { .uri = "/stream", .method = HTTP_GET, .handler = streamHandler, .user_ctx = NULL };
+  httpd_uri_t status_uri = { .uri = "/status", .method = HTTP_GET, .handler = statusHandler, .user_ctx = NULL };
   httpd_register_uri_handler(s_httpd, &index_uri);
   httpd_register_uri_handler(s_httpd, &stream_uri);
+  httpd_register_uri_handler(s_httpd, &status_uri);
 
   return true;
 }
