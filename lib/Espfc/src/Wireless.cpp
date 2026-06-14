@@ -15,6 +15,16 @@ int Wireless::begin()
     startAp();
   }
 #endif
+#ifdef ESPFC_ESP32CAM
+  // the camera stream needs an active WiFi interface, bring up the AP if no
+  // other mode started one already, then start the streaming server
+  if(!(WiFi.getMode() & WIFI_AP))
+  {
+    startAp();
+  }
+  _camera.begin();
+  _model.logger.info().log(F("CAMERA")).logln(_camera.isInitialized());
+#endif
   return 1;
 }
 

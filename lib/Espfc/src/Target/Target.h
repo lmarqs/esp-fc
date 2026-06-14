@@ -6,6 +6,8 @@
   #include "TargetESP32s2.h"
 #elif defined(ESP32S3)
   #include "TargetESP32s3.h"
+#elif defined(ESP32CAM)
+  #include "TargetESP32cam.h"
 #elif defined(ESP32)
   #include "TargetESP32.h"
 #elif defined(ESP8266)
