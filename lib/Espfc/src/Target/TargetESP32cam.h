@@ -49,7 +49,7 @@
 #define ESPFC_I2C_0_SOFT
 
 #define ESPFC_BUZZER_PIN -1
-#define ESPFC_BUTTON_PIN 0
+#define ESPFC_BUTTON_PIN -1 // GPIO0 is the camera XCLK (and boot strapping), keep it free
 #define ESPFC_LED_PIN 33 // on board red led (active low)
 
 #define ESPFC_ADC_SCALE (3.3f / 4096)
