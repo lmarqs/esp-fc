@@ -30,14 +30,42 @@ stream from an HTTP server on port `80`:
 * connect to the `ESP-FC` access point
 * open `http://192.168.4.1/` in a browser to view the live stream
 * the raw stream is available at `http://192.168.4.1/stream`
+* `http://192.168.4.1/status` reports camera diagnostics (PSRAM, free heap,
+  detected sensor PID and a test frame grab) — useful when the stream is blank
 
-The camera is initialized at `VGA` (640x480) resolution when PSRAM is present
-(it is on the AI-Thinker module) and `QVGA` otherwise.
+The camera is initialized at `QVGA` (320x240) with a 16MHz XCLK, which keeps the
+current draw and WiFi impact low. With PSRAM (present on the AI-Thinker module)
+two frame buffers are used, otherwise a single buffer is captured on demand.
 
 > [!WARNING]
 > Keeping WiFi and the camera active during flight consumes significant CPU and
 > RAM and adds latency. Treat this as an FPV/experimentation feature, not a
 > high-performance flight controller setup.
+
+## Configuring with Betaflight Configurator
+
+> [!IMPORTANT]
+> Do **not** use an auto-reset USB-TTL adapter (one whose `DTR`/`RTS` are wired
+> to `EN`/`IO0`, e.g. the ESP32-CAM-MB dock or most CH340 modules) to *configure*
+> the board over serial.
+
+When the Configurator opens the port it toggles `DTR`/`RTS`, and on such an
+adapter that resets the ESP32 into the ROM bootloader. The firmware never runs,
+so the Configurator reports *"No configuration received within 10 seconds"* and
+disconnects. The firmware MSP itself is fine — it answers within ~2s of a normal
+boot. To configure, use one of:
+
+* **A plain 4-wire adapter** (recommended, verified) — connect only `5V`, `GND`,
+  `U0T`, `U0R`; leave `DTR`/`RTS` unconnected. The board is never reset, so serial
+  MSP works normally. Keep an auto-reset adapter around for flashing, or flash
+  manually via `GPIO0`->`GND`.
+* **MSP over WiFi** — ESP-FC can expose MSP over TCP (*Manual Selection* ->
+  `tcp://192.168.4.1:1111`), which avoids the serial reset entirely. Note the TCP
+  server currently only starts in WiFi config (rescue) mode, not automatically
+  alongside the camera AP. See [wireless functions](/docs/wireless.md).
+
+> [!NOTE]
+> While WiFi is active the controller cannot be armed; a reboot is required.
 
 ## Pin mapping
 
