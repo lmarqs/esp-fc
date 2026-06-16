@@ -58,7 +58,9 @@
 // that the camera stream is served on.
 #define ESPFC_FEATURE_MASK (FEATURE_RX_SPI | FEATURE_DYNAMIC_FILTER)
 
-#define ESPFC_GYRO_I2C_RATE_MAX 2000
+// the camera + WiFi streaming share the CPU with the flight loop, so cap the
+// gyro/loop rate lower than other targets to keep some headroom
+#define ESPFC_GYRO_I2C_RATE_MAX 1000
 #define ESPFC_GYRO_SPI_RATE_MAX 4000
 
 #define ESPFC_DSHOT_TELEMETRY
