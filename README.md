@@ -4,7 +4,7 @@ The mini, DIY, Low cost, ESP32 based, high performance flight controller for hob
 
 # Features
 
-* Espressif targets (ESP32, ESP32-S3)
+* Espressif targets (ESP32, ESP32-S3, ESP32-CAM with FPV camera streaming)
 * ESC protocols (PWM, Oneshot125/42, Multishot, Brushed, Dshot150/300/600 bidirectional)
 * PPM, SBUS, IBUS and CRSF Receivers
 * Builtin ESP-NOW receiver and WiFi configuration [read more...](/docs/wireless.md)
@@ -80,6 +80,7 @@ After flashing you need to configure few things first:
 
  * **ESP32** - recommended
  * **ESP32-S3** - recommended
+ * **ESP32-CAM** - experimental, FPV camera streaming, limited free pins [read more...](/docs/camera.md)
  * **ESP32-S2** - experimantal
  * **ESP32-C3** - experimantal, lack of performance, no FPU
  * **RP2350** - experimantal, partially works

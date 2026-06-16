@@ -2,6 +2,7 @@
 
 #include "Model.h"
 #include "Device/SerialDeviceAdapter.h"
+#include "Connect/CameraServer.h"
 
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI
 #if defined(ESPFC_WIFI_ALT)
@@ -37,6 +38,9 @@ class Wireless
     WiFiServer _server;
     WiFiClient _client;
     Device::SerialDeviceAdapter<WiFiClient> _adapter;
+#ifdef ESPFC_ESP32CAM
+    Connect::CameraServer _camera;
+#endif
 #ifdef ESPFC_WIFI_ALT
     WiFiEventHandler _events[4];
 #endif
